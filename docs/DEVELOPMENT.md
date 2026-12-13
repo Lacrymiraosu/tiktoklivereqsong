@@ -50,7 +50,7 @@ Thai: see [README.th.md](README.th.md).
 
 | | |
 |---|---|
-| Version | **1.5.2** (`git log` for history, [Changelog](#changelog) below) |
+| Version | **1.5.3** (`git log` for history, [Changelog](#changelog) below) |
 | Language / build | Go 1.23+, `CGO_ENABLED=0`, Windows x64 only |
 | Tests | `go test ./...`: 20 packages with tests, all passing (`go test ./internal/...` also runs on Linux; only `main` needs Windows) |
 | Repository | <https://github.com/Lacrymiraosu/tiktoklivereqsong>, branch `main`; builds and releases by GitHub Actions |
@@ -1265,15 +1265,15 @@ All live in the base folder (next to the exe, or `-dir`):
 ```powershell
 go vet ./...
 go test ./...
-.\build.ps1 -Version 1.5.2          # vet + test + build → dist\osureq.exe (also rewrites rsrc_windows_amd64.syso)
+.\build.ps1 -Version 1.5.3          # vet + test + build → dist\osureq.exe (also rewrites rsrc_windows_amd64.syso)
 ```
 
 If PowerShell blocks scripts, build directly:
 
 ```powershell
 $env:GOOS="windows"; $env:GOARCH="amd64"; $env:CGO_ENABLED="0"
-go run ./tools/winres -version 1.5.2      # icon, version info, manifest → rsrc_windows_amd64.syso
-go build -trimpath -ldflags "-X main.version=1.5.2" -o dist\osureq.exe .
+go run ./tools/winres -version 1.5.3      # icon, version info, manifest → rsrc_windows_amd64.syso
+go build -trimpath -ldflags "-X main.version=1.5.3" -o dist\osureq.exe .
 ```
 
 ### Releases (GitHub Actions)
@@ -1281,15 +1281,15 @@ go build -trimpath -ldflags "-X main.version=1.5.2" -o dist\osureq.exe .
 `.github/workflows/build.yml` runs on every push to `main` and every pull request: `go vet`, `go test` and a build on
 `windows-latest`; the exe is kept as a workflow artifact for 14 days (version `0.0.0-dev+<commit>`).
 To publish a release, bump the version (Changelog row, Version row, `build.ps1` default) and merge it into `main`, then
-either run the workflow by hand (**Actions → build → Run workflow** on `main`, version `1.5.2`) or tag and push:
+either run the workflow by hand (**Actions → build → Run workflow** on `main`, version `1.5.3`) or tag and push:
 
 ```powershell
-git tag v1.5.2
-git push origin v1.5.2
+git tag v1.5.3
+git push origin v1.5.3
 ```
 
 Run workflow checks that the version is `x.y.z`, that it runs on `main` and that it matches the `build.ps1` default, then
-creates the tag `v1.5.2` on that commit together with the release (a tag made by the workflow does not start another run).
+creates the tag `v1.5.3` on that commit together with the release (a tag made by the workflow does not start another run).
 The release text is `.github/release-notes/v<version>.md` when that file exists (write it in the version-bump PR), else a short default.
 To fix the text of a release that is already out, change its file, merge it, and run the workflow with **notes** set to the version
 (only `gh release edit --notes-file`, nothing is rebuilt). Every build runs `.github/check-release-notes.sh`, which fails on a bare `@word`
@@ -1424,6 +1424,7 @@ Read this before changing anything.
 
 | Version | Commit | Changes |
 |---|---|---|
+| 1.5.3 | PR #23 | Check capacity atomically and refund paid requests when the queue fills. Revalidate cached maps after restart. Keep live cooldowns when clearing simulations. Persist session totals beyond 200 history entries. |
 | 1.5.2 | PR #22 | **Fix: the browser opened instead of osu! for players without osu! supporter.** `osu://b/{id}` jumps in osu! stable only with supporter (osu!direct), and osureq used it for maps found in `osu!.db` (`useOsuDb`), for **Previous** when the cached file was gone, and for the history's **Open in osu!** (`POST /api/jump`). New `osu.supporter` ("I have osu! supporter", off by default; configs without the key get `false`): on stable `osu://b` is used only with it on, otherwise every map is opened through its `.osz` (`App.osuLinks`, `App.openOsz`: the file this run checked, else `DL.Get` with osu!'s MD5s, at most 60 s, then `importer.Open`; `Jump` resolves a set from a beatmap ID). The `useOsuDb` shortcut needs supporter and Settings shows it only then; a queued item marked `installed` is downloaded again when supporter is off. lazer unchanged. History jump texts no longer name `osu://b`. Tests `supporter_test.go` (recording fakes for every combination), `TestSupporterOffByDefault`, `TestPutConfigSupporter`; not tried with a real osu! or a real non-supporter account. **Documentation** (no code change): a reference for the placeholders of spoken announcement lines (`{title}`, `{user}`, …). The README (English and Thai) gets *What you can put in an announcement line* (placeholder table, which event has which placeholders, tips, example lines rendered by the real code); this guide gets *Announcement lines and placeholders* (flow from `emit` to `queueSpeech`, where each value is set, rejection `Vars`, the `reasons` table, limits, and how to add a placeholder or an event) |
 | 1.5.1 | PR #20 | **Toasts above dialogs** (fix): messages raised while Settings, the pre-stream drawer or the Map rules drawer was open were hidden behind it; `#toasts` is now a manual popover in the top layer that moves into the newest open modal and back to the body (`placeToasts`, `modalChange`, a `MutationObserver` on dialogs' `open`, `hide.bs.dialog` / `hide.bs.drawer`); needs the Popover API and Bootstrap firing the hide events first. **Chat TTS: voice gender and more languages** (free, browser voices only): new `tts.gender` (`any`, `female`, `male`; `tts_gender`) and `tts.voices` (voice per language `th en ja ko zh hi`; `tts_voices`), the old `tts.voice` is the fallback for its language and the Settings form migrates it; with `tts.lang` `auto` chat is told apart as Thai, Japanese (kana), Korean, Chinese, Hindi or English (Latin-script languages are read as English); Japanese, Korean, Chinese and Hindi use browser voices only and are skipped, with one notice per language, when there is none; voice gender from a table of Microsoft voice first names (`ttsGenderOf`, `?` when unknown); Settings shows ♀/♂/? and the voice test says which voice read; `SpeakableText` no longer cuts between a letter and its combining marks. New keys only, so 1.5.0 still starts with the config (going back loses the chosen voice). Tests `TestSpeakableTextScripts`, `TestTTSVoicesAndGender`, `TestPutConfigTTSVoices`; browser side tried with fake voice lists only |
 | 1.5.0 | PR #19 | **Viewer count**: 👁 in the status pill and the mod panel (`tikfinity.Status.Viewers`, `DirectEvents.Viewers`, `Client.OnViewers`; TikTok direct reads `WebcastRoomUserSeqMessage.Total`; TikFinity's `roomUser` / `viewerCount` / `viewer` event is unverified on a real stream). **KIKI map player** (KIKI Beatmap Viewer, player.kiki-bm.app): ▶ under queue, now-playing and history cards and on the mod panel, an iframe plus osureq's own postMessage code (no script is loaded from KIKI); the dashboard offers the cached .osz through `GET /api/osz/{setId}` (`Downloader.CachedFile`, checked files only), the mod panel and uncached maps use the mirrors; `osu.kikiPlayer`, `osu.kikiPlayerMod`. **Several maps per message** (`command.maxPerMessage`, 1-5, default 1; `parser.ParseAll`, `App.submitAll`: the cooldown is checked once per message, one paid request per map). **Overlay for a second PC**: `overlay.remote`, `overlay.remoteToken`; `/o/{token}` and `/o/{token}/ws` on the mod panel's server send a read-only `OverlayState`; `POST /api/overlay/token` makes a new link. **Map rules** moved from Settings to a drawer on the dashboard (button above the queue); saving merges with a fresh config (`mergeEdits`) so bans made meanwhile survive, and the Settings save merges the same way. The default `osu.viewerUrl` is now `https://kiki-bm.app/` (a stored old default is migrated on load) |
